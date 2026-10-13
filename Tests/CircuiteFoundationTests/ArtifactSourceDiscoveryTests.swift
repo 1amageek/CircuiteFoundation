@@ -2,7 +2,11 @@ import CircuiteFoundation
 import CircuiteFoundationCrypto
 import CircuiteFoundationFoundation
 @testable import CircuiteFoundationFileSystem
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import Glibc
+#endif
 import Foundation
 import Synchronization
 import Testing
@@ -140,9 +144,9 @@ struct ArtifactSourceDiscoveryTests {
     try Data("b".utf8).write(to: directory.appendingPathComponent("sub/a"))
     try FileManager.default.createSymbolicLink(atPath: directory.appendingPathComponent("link").path,
                                              withDestinationPath: directory.path)
-    // Darwin permits filenames that Core deliberately refuses to represent.
+    // POSIX hosts permit filenames that Core deliberately refuses to represent.
     let badName = directory.path + "/bad\nname"
-    let badFD = badName.withCString { Darwin.open($0, O_CREAT | O_WRONLY | O_CLOEXEC, 0o600) }
+    let badFD = badName.withCString { open($0, O_CREAT | O_WRONLY | O_CLOEXEC, 0o600) }
     #expect(badFD >= 0)
     try POSIXArtifactFile.close(badFD)
     let root = try makeRoot(directory)

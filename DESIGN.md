@@ -71,6 +71,13 @@ actually compute digests or access local files. A transitive import is not an ac
 This target split keeps `swift-crypto` in qualified host compositions of the Crypto implementation product and
 out of the Core dependency floor and pinned WASI compositions.
 
+On Linux, the Core target links the system math library (`libm`) because the
+existing Standard Library floating-point rounding operations lower to its
+symbols. This target-specific link assumption adds no module import or source
+dependency; Native macOS and WASM/Embedded selections are unchanged. Linux
+compile/link acceptance must not rely on a consumer importing Foundation to
+provide these symbols indirectly.
+
 The Core target cannot import `URL`, `Date`, `UUID`, `Measurement`, `FileHandle`, or `LocalizedError`. Canonical
 timestamps, fixed-width IDs, scalar units, relative path segments, and structured errors remain Core values.
 `CircuiteFoundationFoundation` adds loss-checked conversions without changing their wire meaning. Random ID
@@ -81,7 +88,13 @@ generation is also an injected implementation concern; Core validates and carrie
 | `CircuiteFoundation` | required compile/link/runtime fixtures | required compile/link/runtime fixtures | required compile/link/runtime fixtures |
 | `CircuiteFoundationFoundation` | runtime verified | runtime verified | compile-time unavailable; not part of the Embedded contract |
 | `CircuiteFoundationCrypto` | SHA-256 runtime verified | runtime verified typed unsupported | runtime verified typed unsupported |
-| `CircuiteFoundationFileSystem` | descriptor-relative security corpus verified | compile-time unavailable; no Darwin adapter | compile-time unavailable; not part of the Embedded contract |
+| `CircuiteFoundationFileSystem` | descriptor-relative security corpus verified | compile-time unavailable; no supported POSIX host adapter | compile-time unavailable; not part of the Embedded contract |
+
+The FileSystem host implementation preserves the same public contracts on Darwin and
+Ubuntu 24/glibc x86_64 Linux. Only syscall imports, stat timestamp fields, directory
+stream representation and directory-record layout differ; behavioral acceptance is
+owned by the [FileSystem design](Sources/CircuiteFoundationFileSystem/DESIGN.md).
+Linux evidence is recorded separately and does not qualify WASM or Embedded I/O.
 
 Unsupported implementation products are absent from composition; Core never substitutes a weaker implementation.
 Every supported cell is compiled and linked with the exact pinned toolchain/SDK. Runtime behavior is required where

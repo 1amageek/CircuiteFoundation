@@ -1,8 +1,17 @@
 import CircuiteFoundation
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import Glibc
+#endif
 import Foundation
 
 struct SourceDiscoveryInventory {
+#if canImport(Darwin)
+  private typealias DirectoryStream = UnsafeMutablePointer<DIR>
+#elseif os(Linux)
+  private typealias DirectoryStream = OpaquePointer
+#endif
   let intent: ArtifactDirectoryInventoryIntent
   let accounting: SourceDiscoveryAccounting
   var visited: UInt64 = 0
@@ -82,7 +91,7 @@ struct SourceDiscoveryInventory {
     switch result { case .success: break; case .failure(let error): throw error }
   }
 
-  mutating func scan(directory: UnsafeMutablePointer<DIR>, segments: [String], depth: UInt64)
+  private mutating func scan(directory: DirectoryStream, segments: [String], depth: UInt64)
     throws(ArtifactSourceDiscoveryError) {
     while true {
       try charge() // Includes the terminal readdir call.
@@ -103,15 +112,18 @@ struct SourceDiscoveryInventory {
         throw .entryLimitExceeded(limit: intent.maximumVisitedEntryCount, progress: progress)
       }
       // Count dot entries and invalid UTF-8/names before rejecting them.
-      let nameCount = Int(record.pointee.d_namlen)
-      try charge(UInt64(nameCount))
-      let nameRetention = try accounting.retain(.ownedBytes(UInt64(nameCount)))
+      let localAccounting = accounting
+      let name: String?
+      let nameRetention: (any ArtifactSourceRetention)?
+      let nameCount: Int
+      do {
+        (name, nameRetention, nameCount) = try POSIXDirectoryRecord.withNameBytes(record, charge: { try charge($0) }) { bytes in
+          let retention = try localAccounting.retain(.ownedBytes(UInt64(bytes.count)))
+          return (String(bytes: bytes, encoding: .utf8), retention, bytes.count)
+        }
+      } catch let error as ArtifactSourceDiscoveryError { throw error }
+      catch { throw .inventoryFailed(reason: String(describing: error), progress: progress) }
       defer { withExtendedLifetime(nameRetention) {} }
-      // Darwin retains this record until the next readdir; borrow only its declared tuple storage.
-      let name = withUnsafeBytes(of: &record.pointee.d_name) { buffer -> String? in
-        guard nameCount < buffer.count else { return nil }
-        return String(bytes: buffer.prefix(nameCount), encoding: .utf8)
-      }
       guard let name, name != ".", name != ".." else { continue }
       var pathBytes = try SourceDiscoveryAccounting.byteExtent(UInt64(segments.count) + 1,
         stride: MemoryLayout<String>.stride, resource: .ownedBytes)

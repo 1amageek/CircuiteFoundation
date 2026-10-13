@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import Glibc
+#endif
 
 enum POSIXArtifactFileError: Error {
   case invalidRoot(String)

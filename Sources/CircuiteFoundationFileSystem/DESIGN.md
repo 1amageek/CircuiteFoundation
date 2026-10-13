@@ -52,7 +52,13 @@ Standalone per-operation budgets do not establish whole-invocation resource admi
 
 ## Failure, Concurrency, and Constraints
 
-FileSystem is a host product with its declared platform matrix. Unknown-identity
+FileSystem is a Darwin and Ubuntu 24/glibc x86_64 host product. The public
+API, identity encoding, root-relative no-follow traversal, regular-file checks,
+bounded read/accounting and fallible close contracts are identical on both hosts.
+The POSIX adapter isolates libc imports and stat timestamp fields; the SourceDiscovery
+child owns the directory-stream/record ABI boundary. Close failures are retained
+and never retried, including Linux EINTR. WASM and Embedded remain unavailable.
+Unknown-identity
 discovery is explicitly unavailable on unsupported backends. It does not change
 portable Core storage or synchronization. Session/root termination remains typed,
 fallible and awaited; caller-supplied budgets are validated before acquisition.
@@ -63,3 +69,18 @@ Existing FileSystem behavioral/security tests retain their scope. SourceDiscover
 adds focused tests before either PDK or CoreSpice adopts a new published revision.
 Verify Core Native/WASI/Embedded target separation when package products change;
 host behavior cannot establish a WASM filesystem capability.
+
+## Linux Adoption and Evidence Boundary
+
+The unchanged root actor owns descriptor admission/shutdown; the unchanged read
+actor owns offsets, work and stable termination. Immutable source/inventory storage
+and injected synchronized controls retain the same Sendable/lifetime contract.
+Platform branches contain ABI selection only, never state or isolation changes.
+
+Ubuntu 24/glibc x86_64 acceptance compiles/links this product and runs real root
+escape, symlink/FIFO, bounded paging, mutation, inventory, quota/cancellation,
+drain and close-failure tests. The OpenVAF compiler consumes LocalArtifactReferencer
+on both successful and failed compilation artifact binding and must adopt the
+committed Foundation revision through its ordinary graph. Unchanged portable
+Core/value/serialization evidence is reusable; Linux support does not follow from
+macOS evidence or from compile alone.

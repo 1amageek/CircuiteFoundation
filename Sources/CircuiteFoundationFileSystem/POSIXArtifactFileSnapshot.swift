@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import Glibc
+#endif
 
 struct POSIXArtifactFileSnapshot: Equatable, Sendable {
   let device: UInt64
@@ -23,9 +27,16 @@ struct POSIXArtifactFileSnapshot: Equatable, Sendable {
     device = UInt64(information.st_dev)
     inode = UInt64(information.st_ino)
     byteCount = UInt64(information.st_size)
+#if canImport(Darwin)
     modificationSeconds = Int64(information.st_mtimespec.tv_sec)
     modificationNanoseconds = Int64(information.st_mtimespec.tv_nsec)
     changeSeconds = Int64(information.st_ctimespec.tv_sec)
     changeNanoseconds = Int64(information.st_ctimespec.tv_nsec)
+#elseif os(Linux)
+    modificationSeconds = Int64(information.st_mtim.tv_sec)
+    modificationNanoseconds = Int64(information.st_mtim.tv_nsec)
+    changeSeconds = Int64(information.st_ctim.tv_sec)
+    changeNanoseconds = Int64(information.st_ctim.tv_nsec)
+#endif
   }
 }

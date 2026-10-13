@@ -1,11 +1,15 @@
 import CircuiteFoundation
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import Glibc
+#endif
 import Foundation
 
 enum POSIXArtifactFile {
   static func openRoot(at url: URL) throws -> Int32 {
     let descriptor = url.path.withCString {
-      Darwin.open($0, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
+      open($0, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
     }
     guard descriptor >= 0 else {
       throw POSIXArtifactFileError.invalidRoot(POSIXArtifactFileError.currentReason())
@@ -61,7 +65,7 @@ enum POSIXArtifactFile {
       }
       defer { withExtendedLifetime(nameRetention) {} }
       let nextDescriptor = withExtendedLifetime(nextRetention) {
-        component.withCString { Darwin.openat(currentDescriptor, $0, flags) }
+        component.withCString { openat(currentDescriptor, $0, flags) }
       }
       if nextDescriptor < 0 {
         let capturedError = errno
@@ -80,7 +84,7 @@ enum POSIXArtifactFile {
           reason: POSIXArtifactFileError.currentReason()
         )
       }
-      let closeResult = withExtendedLifetime(currentRetention) { Darwin.close(currentDescriptor) }
+      let closeResult = withExtendedLifetime(currentRetention) { closeDescriptor(currentDescriptor) }
       guard closeResult == 0 else {
         let reason = POSIXArtifactFileError.currentReason()
         do { try withExtendedLifetime(nextRetention) { try close(nextDescriptor) } }
@@ -117,8 +121,16 @@ enum POSIXArtifactFile {
     return bytes
   }
 
+  private static func closeDescriptor(_ descriptor: Int32) -> Int32 {
+#if canImport(Darwin)
+    Darwin.close(descriptor)
+#elseif os(Linux)
+    Glibc.close(descriptor)
+#endif
+  }
+
   static func close(_ fileDescriptor: Int32) throws {
-    guard Darwin.close(fileDescriptor) == 0 else {
+    guard closeDescriptor(fileDescriptor) == 0 else {
       throw POSIXArtifactFileError.closeFailed(POSIXArtifactFileError.currentReason())
     }
   }

@@ -222,3 +222,30 @@ reported no race failure; this qualification does not remove that diagnostic lim
 Evidence: `../../../../.verification/runs/pdk-source-foundation/pn20-evidence.json` and its
 referenced build/runtime logs. Prior standalone Native/ASan/TSan/Core portability evidence
 keeps its original scope; no new WASM or Embedded FileSystem capability is claimed.
+
+## Darwin and Linux Directory ABI
+
+The inventory algorithm, root actor, reservations, deterministic ordering, visited
+entry accounting and fallible stream cleanup are common. Darwin imports a typed
+DIR pointer and d_namlen; Linux imports an opaque stream and uses d_reclen plus a
+NUL-terminated name. POSIXDirectoryRecord owns this scoped unsafe ABI boundary.
+
+The libc directory stream owns each record until the next readdir. The helper
+borrows synchronously and never stores or returns a pointer. Linux validates the
+imported d_name offset against actual d_reclen before constructing a byte view,
+then admits scan work before each byte read, including the terminating NUL. A
+missing terminator or invalid record extent fails explicitly. It uses the actual
+record extent rather than a fixed d_name tuple width. Darwin retains its existing
+name-byte charge and validates its declared name extent. Decoding and retention
+remain admitted by the existing owner before allocation. No stream, descriptor
+or mutable state crosses an unchecked Sendable boundary.
+
+Linux acceptance adds record extent/terminator/pre-action quota tests and real
+readdir long/rejected/invalid-UTF8 names, with security/lifetime/budget tests on
+Ubuntu 24/glibc x86_64. A focused same-source record/readdir ASan probe establishes
+only that changed unsafe boundary, not whole-FileSystem instrumentation. Native
+FileSystem regression preserves Darwin behavior; unchanged Core/WASM/Embedded
+evidence remains valid and no WASM/Embedded FileSystem capability is introduced.
+
+The 2026-10-13 Linux/Native executions and scoped sanitizer proof are recorded in
+[the portability matrix](../../../PORTABILITY_MATRIX.md#linux-posix-host-adoption-2026-10-13).

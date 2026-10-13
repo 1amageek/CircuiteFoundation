@@ -91,7 +91,7 @@ swift run --swift-sdk swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-07-23-a_wasm-embedde
 
 ## Secure FileSystem product
 
-The root-capability implementation is a Darwin host adapter. Native focused tests execute
+The root-capability implementation recorded in this historical matrix was a Darwin host adapter. Native focused tests execute
 relocation-stable identity, bounded paging and drain ordering, content tamper rejection,
 pre-open symlink rejection, post-open symlink-swap generation rejection, total-byte budget
 rejection, and fallible close propagation.
@@ -162,3 +162,42 @@ The Core probes used the exact release SDK identifiers above, individual product
 Node WASI to execute each raw wasm artifact. Build and execution timeouts were separate.
 The new host security/lifecycle/budget test owner and limitations are recorded in
 [SourceDiscovery design](Sources/CircuiteFoundationFileSystem/SourceDiscovery/DESIGN.md).
+
+## Linux POSIX host adoption (2026-10-13)
+
+The same FileSystem product now supports Ubuntu 24/glibc x86_64 through its
+Darwin/Glibc POSIX ABI boundary. The public API, identity/schema, root/read actors,
+no-follow traversal, immutable retained storage, bounded work and fallible close
+contracts are unchanged. WASM/Embedded FileSystem availability is unchanged.
+The Core target links Linux system libm for existing floating-point rounding
+lowering; it gains no module dependency or source change.
+
+| Execution | Observed result |
+|---|---|
+| macOS arm64, Swift 6.4.0 | 49 focused artifact/FileSystem/discovery methods passed; mutation method runs four cases |
+| Ubuntu 24.04.5, glibc, x86_64, Swift 6.4.0 | Normal source-control dependencies resolved; package/test products compiled and linked; 54 focused methods passed |
+| Linux changed record boundary, ASan | Same production POSIXDirectoryRecord source compiled with Address Sanitizer; synthetic extended/truncated/unterminated/quota records and actual libc readdir with a 255-byte name passed |
+
+The Linux methods include the 49 shared artifact/security/lifetime/resource
+methods, four new record/real-inventory methods and one existing floor/ceil
+rounding method. Real invalid-UTF8 directory entries are counted and rejected.
+Root escape, symlink/FIFO, same-length/growing/truncated mutation, cancellation,
+root drain, checked cleanup, cumulative quotas and last-copy ownership execute
+through the actual Linux FileSystem implementation.
+
+The Linux ASan proof covers only the changed synchronous record/readdir boundary,
+not whole-FileSystem instrumentation or leak detection (`detect_leaks=0`). ld.gold
+emitted local ASan-symbol export warnings; execution succeeded without a reported
+address error. Existing Native managed-storage/portable Core/WASM/Embedded proofs
+keep their original scope. Native evidence is reused for unchanged selected
+bodies/declarations after the Linux-only fixture and linker correction.
+
+Two preparation failures are retained: the first cold Linux build found an
+optional test-fixture pointer argument; the corrected test then exposed the
+missing Linux libm link contract. Incremental changed-premise builds closed both
+without resetting the normal dependency cache. No failed preparation is reported
+as runtime success.
+
+Evidence: `../.verification/runs/s3-stageIII-20261013-2e1f3af7/foundation01F/summary.json`.
+OpenVAF adoption and actual compilation/CLI artifact binding remain consumer-owned
+and must use the committed Foundation revision through the ordinary graph.

@@ -32,7 +32,10 @@ let package = Package(
   ],
   targets: [
     .target(
-      name: "CircuiteFoundation"
+      name: "CircuiteFoundation",
+      linkerSettings: [
+        .linkedLibrary("m", .when(platforms: [.linux]))
+      ]
     ),
     .target(
       name: "CircuiteFoundationSerialization",
