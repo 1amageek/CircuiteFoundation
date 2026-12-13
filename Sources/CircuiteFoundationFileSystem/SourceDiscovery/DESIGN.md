@@ -21,7 +21,7 @@ needed for this host-only operation beyond existing identity/path/budget values.
 |---|---|---|---|---|
 | [FileSystem](../DESIGN.md) | parent | Secure descriptor ownership and shutdown | Host implementation | Expected-reference access stays distinct |
 | [PDK LocalCapture](../../../../PDKKit/Sources/PDKSourceCapture/LocalCapture/DESIGN.md) | used by | ArtifactSourceDiscovering | Candidate input observation | Exact profiles do not discover replacement identities |
-| [CoreSpiceIO](../../../../CoreSpice/Sources/CoreSpiceIO/DESIGN.md) | used by | Bounded generic source observation | Caller-owned source input | Grammar/section selection stays outside Foundation |
+| [CoreSpiceIO](../../../../../Products/CoreSpice/Sources/CoreSpiceIO/DESIGN.md) | used by | Bounded generic source observation | Caller-owned source input | Grammar/section selection stays outside Foundation |
 
 ## Architecture
 
