@@ -78,11 +78,10 @@ enum POSIXArtifactFile {
         if capturedError == ELOOP {
           throw POSIXArtifactFileError.symlinkTraversal(componentIndex: index)
         }
-        errno = capturedError
-        throw POSIXArtifactFileError.openFailed(
-          componentIndex: index,
-          reason: POSIXArtifactFileError.currentReason()
-        )
+        if capturedError == ENOENT {
+          throw POSIXArtifactFileError.missingComponent
+        }
+        throw POSIXArtifactFileError.openFailed(componentIndex: index, reason: primaryReason)
       }
       let closeResult = withExtendedLifetime(currentRetention) { closeDescriptor(currentDescriptor) }
       guard closeResult == 0 else {

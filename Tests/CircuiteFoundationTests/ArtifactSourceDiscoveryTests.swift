@@ -53,6 +53,9 @@ struct ArtifactSourceDiscoveryTests {
     let fifo = directory.appendingPathComponent("fifo").path
     #expect(fifo.withCString { mkfifo($0, 0o600) } == 0)
     let root = try makeRoot(directory)
+    await #expect(throws: ArtifactSourceDiscoveryError.access(.resourceUnavailable)) {
+      _ = try await root.discover(discovery("missing"))
+    }
     await #expect(throws: ArtifactSourceDiscoveryError.access(.symlinkTraversal(componentIndex: 0))) {
       _ = try await root.discover(discovery("link"))
     }

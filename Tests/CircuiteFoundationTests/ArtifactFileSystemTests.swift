@@ -76,6 +76,40 @@ struct ArtifactFileSystemTests {
   }
 
   @Test
+  func rootCapabilityDistinguishesMissingComponentsFromInvalidParents() async throws {
+    let workspace = try makeTemporaryDirectory()
+    defer { removeTemporaryDirectory(workspace) }
+    try Data("data".utf8).write(to: workspace.appendingPathComponent("report.json"))
+    let reference = try makeReference(relativePath: "report.json", workspace: workspace)
+    let rootID = try ArtifactRootID(rawValue: "test-root")
+    let root = try ArtifactRootCapability(
+      rootID: rootID, directoryURL: workspace, digester: SHA256ContentDigester()
+    )
+    func intent(_ segments: [String]) throws -> ArtifactAccessIntent {
+      let path = try ArtifactRelativePath(segments: segments)
+      return try makeIntent(reference: reference, rootID: rootID, relativePath: path)
+    }
+    for segments in [["missing.json"], ["missing", "report.json"]] {
+      let request = try intent(segments)
+      await #expect(throws: ArtifactAccessError.resourceUnavailable) {
+        _ = try await root.open(request)
+      }
+    }
+    let invalid = try intent(["report.json", "child"])
+    do {
+      let unexpected = try await root.open(invalid)
+      try await unexpected.close().wait()
+      Issue.record("Opened a child below a regular file")
+    } catch ArtifactAccessError.openFailed(let index, _) {
+      #expect(index == 0)
+    }
+    let valid = try intent(["report.json"])
+    let session = try await root.open(valid)
+    try await session.close().wait()
+    try await root.close().wait()
+  }
+
+  @Test
   func rootCapabilityRejectsSymlinkTraversal() async throws {
     let temporaryDirectory = try makeTemporaryDirectory()
     defer { removeTemporaryDirectory(temporaryDirectory) }

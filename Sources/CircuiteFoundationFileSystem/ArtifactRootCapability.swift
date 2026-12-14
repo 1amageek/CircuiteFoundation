@@ -338,6 +338,8 @@ public actor ArtifactRootCapability: ArtifactAccessing, ArtifactSourceDiscoverin
       return .nonRegularResource
     case POSIXArtifactFileError.invalidByteCount:
       return .metadataFailed(reason: "Artifact byte count is invalid.")
+    case POSIXArtifactFileError.missingComponent:
+      return .resourceUnavailable
     case POSIXArtifactFileError.openFailed(let componentIndex, let reason):
       return .openFailed(componentIndex: componentIndex, reason: reason)
     case POSIXArtifactFileError.symlinkTraversal(let componentIndex):

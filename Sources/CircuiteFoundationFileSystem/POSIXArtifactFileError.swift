@@ -9,6 +9,7 @@ enum POSIXArtifactFileError: Error {
   case metadataFailed(String)
   case notRegularFile
   case invalidByteCount
+  case missingComponent
   case openFailed(componentIndex: Int, reason: String)
   case symlinkTraversal(componentIndex: Int)
   case readFailed(String)
